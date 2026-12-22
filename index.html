@@ -1,0 +1,81 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>Breakline • Arcade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c101c;color:#faf0d9;font: bold 14px Arial,sans-serif}
+main{width:min(1000px,95vw,145vh);margin:3vh auto}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:italic 1000 clamp(23px,4vw,44px) Arial;letter-spacing:-2px;margin:0}
+h1 span{color:#ff7559}
+small,button,b{font:bold 12px monospace;letter-spacing:1px}
+small{color:#a6afc5}
+button{cursor:pointer;color:inherit;background:#1a2236;border:1px solid #39425a;border-radius:5px;padding:10px;touch-action:none;user-select:none}
+button:hover,.down{background:#37425d}
+canvas{width:100%;display:block;margin:16px 0;border-radius:7px;outline:1px solid #414256}
+section{justify-content:start;flex-wrap:wrap;gap:7px}
+kbd{background:#eee7d6;color:#151a28;padding:3px 6px;border-radius:3px}
+footer{margin-top:16px;border-top:1px solid #2b3245;padding-top:13px;color:#bac2d6;font:15px/1.5 Arial}
+b{color:#64e1d2;white-space:nowrap}
+@media(max-width:680px){small{display:none}button{font-size:10px;padding:9px 6px}footer{display:block;font-size:13px}}
+
+.touch,.tips{display:none}
+canvas{touch-action:manipulation}
+@media (any-pointer:coarse),(max-width:960px),(orientation:landscape) and (max-height:600px){
+ body{padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left));overscroll-behavior:none}
+ main{width:100%;max-width:1000px;margin:8px auto}
+ header button{min-height:40px}
+ section,small,footer{display:none}
+ .play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 6px;align-items:center}
+ canvas{grid-column:1/-1;margin:5px 0}
+ .touch{display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;grid-template-columns:1fr 1fr;gap:5px;width:100%;max-width:210px}
+ .touch button{font:bold clamp(10px,2.8vw,13px) monospace;letter-spacing:0;padding:0;min-height:52px;background:#202a42;border:1px solid #45516b;border-radius:14px;box-shadow:0 4px #080b13}
+ .pad button{height:clamp(56px,17vw,85px)}
+ .pad span{display:block;font: bold 24px Arial;color:#66e3d7}
+ .actions{justify-self:end;gap:6px}
+ .actions button{border-radius:50%;aspect-ratio:1;color:#101629;font:bold italic clamp(12px,3.2vw,18px) Arial;background:#58e2ce;border:3px solid #a3ffed;box-shadow:0 5px #247076}
+ .actions button:last-child{background:#ff785e;border-color:#ffb49c;box-shadow:0 5px #913d3d;transform:translateY(-14px)}
+ .actions button:first-child{transform:translateY(14px)}
+ .touch button.down{background:#fff3db;color:#101629;box-shadow:0 0 16px #fff6;scale:.95}
+ .down span{color:#101629}
+ .tips{display:block;margin:24px auto 0;padding:12px 0;border-top:1px solid #344059;color:#bac2d6;font:14px/1.55 Arial}
+ .tips strong{color:#faf0d9}
+}
+@media (orientation:landscape) and (max-height:600px){
+ main{margin:2px auto;max-width:1200px}
+ header{margin-bottom:4px}
+ header h1{font-size:22px}
+ .play{grid-template-columns:1fr min(60%,calc(200dvh - 128px)) 1fr}
+ .play canvas{min-width:0;grid-column:2;grid-row:1}
+ .pad{grid-column:1;grid-row:1}
+ .pad button{height:clamp(52px,20dvh,84px);font-size:10px}
+ .actions{grid-template-columns:1fr;justify-items:center;gap:9px}
+ .actions button,.actions button:last-child,.actions button:first-child{transform:none;width:min(90%,25dvh);font-size:14px}
+ .tips{margin-top:12px}
+}
+</style>
+<main>
+<header><h1>BREAK<span>LINE</span></h1><small>ARCADE &nbsp; / &nbsp; 1P VS CPU</small><div><button id="sound">SOUND ON</button> <button id="pause">Ⅱ PAUSE</button></div></header>
+<div class="play"><canvas width="1000" height="500" aria-label="Breakline fighting arena. Press a movement or attack key to begin."></canvas>
+<div class="touch pad" role="group" aria-label="Movement and guard">
+<button data-key="a"><span>&larr;</span>HIGH GUARD</button>
+<button data-key="d"><span>&rarr;</span>ADVANCE</button>
+<button data-key="as"><span>&#8601;</span>LOW GUARD</button>
+<button data-key="s"><span>&darr;</span>CROUCH</button>
+</div>
+<div class="touch actions"><button data-key="j">STRIKE</button><button data-key="k">KICK</button></div>
+</div>
+<div class="tips"><strong>Hold Crouch</strong> and tap Strike or Kick to attack low. Release to attack high. Slide between guards to match the attack height. Three blocks break guard.<br><strong>Land a kick</strong> to win, or hit with Strike and immediately tap Kick. Win two rounds to advance.</div>
+<section>
+<button data-key="a"><kbd>A</kbd> ← GUARD</button>
+<button data-key="s"><kbd>S</kbd> &darr; CROUCH</button>
+<button data-key="d"><kbd>D</kbd> ADVANCE →</button>
+<button data-key="j"><kbd>J</kbd> STRIKE</button>
+<button data-key="k"><kbd>K</kbd> KICK</button>
+<small style="margin-left:auto">← → ALSO MOVE</small>
+</section>
+<footer><b>HOW TO WIN</b><div>Stand to attack high. Hold S with J or K to attack low. A blocks high, A + S blocks low. Each guard loses to the opposite height.<br>Three blocks break guard. Land K to win, or connect J and immediately press K. Win two rounds to advance.</div></footer>
+</main>
+<script src="combat.js"></script><script src="art.js"></script><script src="game.js"></script></html>
+
+

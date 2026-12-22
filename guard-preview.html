@@ -1,0 +1,23 @@
+﻿<!doctype html><title>Breakline • Guard heights</title>
+<body style="background:#101629;color:white;text-align:center;font:16px monospace">
+<p>Matching guard blocks the attack · Opposite guard leaves an opening</p>
+<canvas width="1000" height="800"></canvas><script src="combat.js"></script><script src="art.js"></script>
+<script>
+window.onload=()=>{
+for(const low of [false,true]){
+ g.save()
+ g.translate(0,low?365:-80)
+ arena(0)
+ for(const match of [true,false]){
+ const x=match?180:670
+ const a={x,dir:1,state:low?'kick':'strike',low,t:low?16:6}
+ const b={x:x+136,dir:-1,state:'guard',low:match?low:!low,t:0}
+ drawFighter(a,mint,0);motion(a,mint);drawFighter(b,red,0)
+ impact(match?'BLOCK':'HIT',x+110,low?387:284,6,low)
+ }
+ g.restore()
+}
+}
+</script>
+
+

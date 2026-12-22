@@ -1,0 +1,83 @@
+﻿const roster=['Rook','Mica','Dash','Echo','Brick','Vega','Flint','Viper','Ghost','Apex']
+const attacks={
+ strike:{start:6,end:9,total:25,reach:134},
+ kick:{start:16,end:21,total:45,reach:160}
+}
+function fighter(x,dir){
+ return {x,dir,low:false,guard:3,state:'idle',t:0,left:0,used:false,confirm:false}
+}
+function setPose(f,state,left=0,low=false){
+ Object.assign(f,{state,low,t:0,left,used:false,confirm:false})
+}
+function step(f,move,attack,low=false){
+ f.t++
+ if(f.left && !--f.left)setPose(f,'idle')
+ if(f.confirm && attack==='kick'){setPose(f,'kick',45,low);return}
+ if(f.left)return
+ if(attacks[attack]){setPose(f,attack,attacks[attack].total,low);return}
+ if(low){
+  const stance=move<0?'guard':'crouch'
+  if(!f.low||f.state!==stance)setPose(f,stance,0,true)
+  return
+ }
+ const pose=move<0?'guard':move?'walk':'idle'
+ if(f.low||f.state!==pose)setPose(f,pose)
+ f.x=Math.max(55,Math.min(945,f.x+f.dir*move*(move<0?2.5:3.5)))
+}
+function active(f,d){
+ const a=attacks[f.state]
+ return a && !f.used && f.t>=a.start && f.t<=a.end && d<=a.reach
+}
+function resolve(p,c){
+ if(c.x-p.x<78){
+  p.x=Math.max(55,Math.min(867,(p.x+c.x-78)/2))
+  c.x=p.x+78
+ }
+ const d=c.x-p.x,l=active(p,d),r=active(c,d)
+ if(!l&&!r)return
+ if(l&&r){
+  for(const f of [p,c]){setPose(f,'block',12);push(f,28)}
+  return 'CLASH'
+ }
+ const [a,b]=l?[p,c]:[c,p]
+ a.used=true
+ if(b.state==='guard'&&a.low===b.low){
+  push(b,35)
+  if(--b.guard){setPose(b,'block',12,b.low);return 'BLOCK'}
+  setPose(b,'stun',53)
+  return 'GUARD BREAK'
+ }
+ if(a.state==='kick'){
+  setPose(b,'ko')
+  return 'K.O.'
+ }
+ a.confirm=true
+ setPose(b,'stun',36)
+ push(b,12)
+ return 'HIT'
+}
+function push(f,n){f.x=Math.max(55,Math.min(945,f.x-f.dir*n))}
+function cpu(ai,p,c,i){
+ const d=c.x-p.x,rand=Math.random
+ if(c.confirm && c.t>=ai.link)return [0,'kick',c.low]
+ if(--ai.wait>0)return [ai.move,null,ai.low]
+ ai.wait=Math.floor(20-i*1.4+rand()*9)
+ ai.low=false
+ let attack
+ const threat=attacks[p.state]&&!p.used&&p.t<attacks[p.state].end
+ const opening=p.state==='stun'||(attacks[p.state]&&p.t>attacks[p.state].end)
+ const aggression=[.35,.45,.85,.42,.3,.7,.5,.85,.48,.72][i]
+ if(threat&&d<185&&rand()<.18+i*.076){
+  ai.move=-1
+  ai.low=rand()<.55+i*.045?p.low:!p.low
+ }
+ else if(d>170+(i%3)*6)ai.move=1
+ else if((opening||rand()<aggression)&&d<165){
+  ai.move=0
+  attack=d>134||p.state==='stun'||rand()<.36?'kick':'strike'
+  ai.low=p.state==='guard'&&rand()<.3+i*.065?!p.low:rand()<.4
+  ai.link=rand()<.08+i*.095?Math.floor(9+rand()*10):99
+ }else ai.move=rand()<.38&&c.x<925?-1:1
+ if(ai.move<0&&!threat)ai.low=rand()<.35
+ return [ai.move,attack,ai.low]
+}

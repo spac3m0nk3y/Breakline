@@ -1,0 +1,11 @@
+﻿<canvas width="1000" height="500"></canvas><script src="combat.js"></script><script src="art.js"></script>
+<script>
+Promise.all(sheets.map(i=>i.decode())).then(()=>{
+arena(0)
+for(const [x,dir,state,t] of [[130,1,'kick',16],[282,-1,'stun',0],[590,-1,'strike',6],[464,1,'block',0],[795,1,'strike',6],[916,-1,'stun',0]]){
+const f={x,dir,state,t},color=dir===1?mint:red
+drawFighter(f,color,0); motion(f,color)
+}
+impact('K.O.',265,287,4);impact('BLOCK',495,284,9);impact('HIT',899,284,3)
+})
+</script>

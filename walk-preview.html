@@ -1,0 +1,24 @@
+﻿<!doctype html><title>Breakline footwork</title>
+<body style="background:#151b31;color:white;text-align:center;font:16px monospace">
+<p>Advance and retreat · Click to freeze each pose</p>
+<canvas width="840" height="760"></canvas>
+<script src="combat.js"></script><script src="art.js"></script>
+<script>
+let still=false
+canvas.onclick=()=>still=!still
+function preview(t){
+ rect(0,0,840,760,'#56506d')
+ for(let i=0;i<4;i++){
+ const dir=i<2?1:-1,state=i%2?'guard':'walk'
+ g.save();g.translate(0,190*i-228)
+ rect(0,410,840,2,cream)
+ for(let j=0;j<4;j++){
+ const stride=still?j*16+1:(1+j*16+t*.06*(state==='guard'?2.5:3.5))%64
+ drawFighter({x:105+210*j,dir,state,stride,t:1},dir===1?mint:red,t)
+ }
+ g.restore()
+ }
+ requestAnimationFrame(preview)
+}
+requestAnimationFrame(preview)
+</script>
