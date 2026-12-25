@@ -1,0 +1,33 @@
+﻿<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breakline | Parry preview</title>
+<body style="background:#101629;color:#fff2d6;text-align:center;font:16px monospace">
+<h2>BREAKLINE / PARRY</h2>
+<canvas width="1000" height="500" style="width:min(100%,1000px);display:block;margin:1em auto"></canvas>
+<button id="speed">Play at full speed</button>
+<script src="combat.js"></script><script src="art.js"></script>
+<script>
+let slow=true
+const button=document.querySelector('#speed')
+button.onclick=()=>{
+ slow=!slow
+ button.textContent=slow?'Play at full speed':'Play in slow motion'
+}
+function preview(now){
+ const t=Math.floor(now/(slow?100:1000/60))%45
+ arena(0)
+ for(const low of [false,true]){
+  const center=low?740:260
+  label(low?'LOW':'HIGH',center,60,24,mint)
+  for(const dir of [1,-1]){
+  const f=fighter(center-dir*94,dir)
+  setPose(f,t<parry.total?'parry':low?'crouch':'idle',0,low)
+  f.t=t
+  drawFighter(f,dir===1?mint:red,t)
+  }
+ }
+ label(t<2?'GATHER':t<parry.active?'DEFLECT':t<parry.total?'RECOVER':'READY',500,462,22)
+ requestAnimationFrame(preview)
+}
+window.onload=()=>requestAnimationFrame(preview)
+</script>

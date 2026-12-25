@@ -3,6 +3,7 @@ const attacks={
  strike:{start:6,end:9,total:25,reach:134},
  kick:{start:16,end:21,total:45,reach:160}
 }
+const parry={perfect:6,active:15,total:25}
 function fighter(x,dir){
  return {x,dir,low:false,guard:3,state:'idle',t:0,left:0,used:false,confirm:false}
 }
@@ -14,6 +15,7 @@ function step(f,move,attack,low=false){
  if(f.left && !--f.left)setPose(f,'idle')
  if(f.confirm && attack==='kick'){setPose(f,'kick',45,low);return}
  if(f.left)return
+ if(attack==='parry'){setPose(f,'parry',parry.total,low);return}
  if(attacks[attack]){setPose(f,attack,attacks[attack].total,low);return}
  if(low){
   const stance=move<0?'guard':'crouch'
@@ -40,6 +42,13 @@ function resolve(p,c){
   return 'CLASH'
  }
  const [a,b]=l?[p,c]:[c,p]
+ if(b.state==='parry'&&b.t<parry.active&&a.low===b.low){
+  const perfect=b.t<parry.perfect
+  setPose(a,'stun',perfect?28:12)
+  setPose(b,'idle')
+  if(perfect)b.guard=Math.min(3,b.guard+1)
+  return perfect?'PERFECT PARRY':'PARRY'
+ }
  a.used=true
  if(b.state==='guard'&&a.low===b.low){
   push(b,35)
@@ -60,16 +69,37 @@ function push(f,n){f.x=Math.max(55,Math.min(945,f.x-f.dir*n))}
 function cpu(ai,p,c,i){
  const d=c.x-p.x,rand=Math.random
  if(c.confirm && c.t>=ai.link)return [0,'kick',c.low]
+ // Spend the opening immediately after deflecting a kick.
+ if(ai.counter){
+  const attack=ai.counter
+  ai.counter=null
+  ai.link=9
+  return [0,attack,ai.low]
+ }
+ // One extra read per kick, at the start of the perfect timing window.
+ if(p.state==='kick'&&!p.used&&p.t===attacks.kick.start-parry.perfect&&
+    d<=attacks.kick.reach&&c.left<=1&&rand()<.12+.06*i){
+  ai.move=0
+  ai.low=rand()<.67+.034*i?p.low:!p.low
+  return [0,'parry',ai.low]
+ }
  if(--ai.wait>0)return [ai.move,null,ai.low]
  ai.wait=Math.floor(20-i*1.4+rand()*9)
  ai.low=false
  let attack
  const threat=attacks[p.state]&&!p.used&&p.t<attacks[p.state].end
- const opening=p.state==='stun'||(attacks[p.state]&&p.t>attacks[p.state].end)
+ const opening=(p.state==='parry'&&p.t>=parry.active)||p.state==='stun'||(attacks[p.state]&&p.t>attacks[p.state].end)
  const aggression=[.35,.45,.85,.42,.3,.7,.5,.85,.48,.72][i]
  if(threat&&d<185&&rand()<.18+i*.076){
   ai.move=-1
   ai.low=rand()<.55+i*.045?p.low:!p.low
+  // The incoming attack advances one tick before collision is checked.
+  const move=attacks[p.state]
+  const untilContact=move.start-p.t-1
+  if(c.left<=1&&d<=move.reach&&untilContact<parry.active&&rand()<(i+1)*.05+(p.state==='kick'?.15:0)){
+   ai.move=0
+   attack='parry'
+  }
  }
  else if(d>170+(i%3)*6)ai.move=1
  else if((opening||rand()<aggression)&&d<165){
