@@ -96,10 +96,11 @@ function arena(stage){
 // Choose a frame from f.state and f.t (60 ticks per second).
 function drawFallback(f,color,time){
  const s=f.state,a=attacks[s],kick=s==='kick',hit=s==='stun',block=s==='guard'||s==='block'
- const extend=a?Math.max(0,Math.min(1,1+(f.t-a.start)/4,1+(a.end-f.t)/8)):0
+ const extend=f.air&&a?(airExtended(f)?1:0):a?Math.max(0,Math.min(1,1+(f.t-a.start)/4,1+(a.end-f.t)/8)):0
  const stride=s==='walk'||s==='guard'?Math.sin(f.t*.24)*12:0
  g.save();g.translate(f.x,410);g.scale(f.dir,1)
  rect(-55,-4,110,7,'#11132399')
+ g.translate(0,-(f.height||0))
  if(s==='ko'){g.translate(35,0);g.rotate(-1.51)}
  const x=hit?-30:kick?-16:extend*20,y=Math.round(Math.sin(time*.1)*3)+(block?6:0)
  function limb(c,w,...p){line(ink,w+6,...p);line(c,w,...p)}
@@ -159,7 +160,12 @@ function parrySweep(f){
  if(f.state!=='parry'||f.t>=parry.active)return 0
  return Math.sin(Math.PI*(f.t+1)/(parry.active+1))
 }
+function airExtended(f){
+ return f.t>=airStartup[f.state]&&(!f.used||f.air<flight-3)
+}
 function poseIndex(f){
+ if(f.air&&attacks[f.state])return airExtended(f)?(f.state==='kick'?6:4):5
+ if(f.state==='jump')return f.air<5?3:f.air<14?1:f.air<30?5:2
  const t=f.t
  switch(f.state){
  case 'walk':return 0
@@ -201,6 +207,20 @@ function drawFighter(f,color,time){
  g.beginPath()
  g.ellipse(0,-2,n===8?99:60,7,0,0,Math.PI*2)
  g.fill()
+ if(f.state==='land'||(f.state==='jump'&&f.air<=2)){
+  if(crouchSheet?.naturalWidth){
+   drawLow(f,side,0)
+   g.restore()
+   return
+  }
+ }
+ if(f.air){
+  // Pivot at the hips so the extended limb points down toward the guard.
+  const angle=airExtended(f)?.46:f.dx*.029*(1-2*f.air/flight)
+  g.translate(0,-f.height-74)
+  g.rotate(f.dir*angle)
+  g.translate(0,74)
+ }
  const frame=parryFrame(f)
  if(frame>=0){
   const floor=side?(f.low?498:506):(f.low?491:503)
@@ -265,11 +285,12 @@ function motion(f,color){
  }
  const move=attacks[f.state]
  if(!move)return
- const kick=f.state==='kick',age=f.t-move.start
+ const kick=f.state==='kick',age=f.t-(f.air?airStartup[f.state]:move.start)
  if(age<0||age>=(kick?10:7))return
  g.save()
- g.translate(f.x,410)
+ g.translate(f.x,410-(f.height||0))
  g.scale(f.dir,1)
+ if(f.air){g.translate(0,-74);g.rotate(.46);g.translate(0,74)}
  g.globalAlpha=1-age/(kick?10:7)
  if(f.low){
   const y=kick?-20:-55

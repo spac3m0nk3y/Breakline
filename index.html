@@ -30,8 +30,9 @@ canvas{touch-action:manipulation}
  canvas{grid-column:1/-1;margin:5px 0}
  .touch{display:grid;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;grid-template-columns:1fr 1fr;gap:5px;width:100%;max-width:210px}
  .touch button{font:bold clamp(10px,2.8vw,13px) monospace;letter-spacing:0;padding:0;min-height:52px;background:#202a42;border:1px solid #45516b;border-radius:14px;box-shadow:0 4px #080b13}
- .pad button{height:clamp(56px,17vw,85px)}
- .pad span{display:block;font: bold 24px Arial;color:#66e3d7}
+ .pad{container-type:inline-size;position:relative;aspect-ratio:1;max-width:172px;border-radius:50%;background:radial-gradient(circle,#11182b 37%,#263750 39%,#121e32 69%);border:2px solid #45516b;color:#78edd9;justify-self:center}
+ .pad span{position:absolute;left:50%;top:50%;font:bold 8cqw Arial;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-5em);pointer-events:none}
+ #thumb{position:absolute;inset:29%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#89ffeb,#32988f);box-shadow:0 4px 8px #060c19;border:2px solid #abfff0;pointer-events:none}
  .actions{justify-self:end;gap:6px}
  .actions button{border-radius:50%;aspect-ratio:1;color:#101629;font:bold italic clamp(12px,3.2vw,18px) Arial;background:#58e2ce;border:3px solid #a3ffed;box-shadow:0 5px #247076}
  .actions button:last-child{background:#ff785e;border-color:#ffb49c;box-shadow:0 5px #913d3d;transform:translateY(-14px)}
@@ -48,7 +49,7 @@ canvas{touch-action:manipulation}
  .play{grid-template-columns:1fr min(60%,calc(200dvh - 128px)) 1fr}
  .play canvas{min-width:0;grid-column:2;grid-row:1}
  .pad{grid-column:1;grid-row:1}
- .pad button{height:clamp(52px,20dvh,84px);font-size:10px}
+ .pad{max-width:min(172px,45dvh)}
  .actions{grid-template-columns:1fr;justify-items:center;gap:9px}
  .actions button,.actions button:last-child,.actions button:first-child{transform:none;width:min(90%,25dvh);font-size:14px}
  .tips{margin-top:12px}
@@ -57,24 +58,22 @@ canvas{touch-action:manipulation}
 <main>
 <header><h1>BREAK<span>LINE</span></h1><small>ARCADE &nbsp; / &nbsp; 1P VS CPU</small><div><button id="sound">SOUND ON</button> <button id="pause">Ⅱ PAUSE</button></div></header>
 <div class="play"><canvas width="1000" height="500" aria-label="Breakline fighting arena. Press a movement or attack key to begin."></canvas>
-<div class="touch pad" role="group" aria-label="Movement and guard">
-<button data-key="a"><span>&larr;</span>HIGH GUARD</button>
-<button data-key="d"><span>&rarr;</span>ADVANCE</button>
-<button data-key="as"><span>&#8601;</span>LOW GUARD</button>
-<button data-key="s"><span>&darr;</span>CROUCH</button>
-</div>
+<div class="touch pad" id="stick" role="group" aria-label="Movement, jump and guard">
+<span style="--angle:0deg">&#9650;</span><span style="--angle:45deg">&#9650;</span><span style="--angle:90deg">&#9650;</span><span style="--angle:135deg">&#9650;</span><span style="--angle:180deg">&#9650;</span><span style="--angle:225deg">&#9650;</span><span style="--angle:270deg">&#9650;</span><span style="--angle:315deg">&#9650;</span>
+<i id="thumb"></i></div>
 <div class="touch actions"><button data-key="j">STRIKE</button><button data-key="k">KICK</button></div>
 </div>
-<div class="tips"><strong>Hold Crouch</strong> and tap Strike or Kick to attack low. Release to attack high. Slide between guards to match the attack height. Three blocks break guard.<br>Hold <strong>Advance</strong> to move. Tap and release it just before impact to parry. Hold Crouch for low. Counter with Strike in reach, or Kick on perfect. Miss and you are open.<br><strong>Land a kick</strong> to win, or hit with Strike and immediately tap Kick. Win two rounds to advance.</div>
+<div class="tips"><strong>Push up</strong> to jump straight or diagonally. Tap Strike or Kick in the air. Hold left to block high, including jump attacks, or down-left to block low.<br>Hold down and tap Strike or Kick to attack low. Release to attack high. Slide between guards to match the attack height. Three blocks break guard.<br>Hold right to move. Tap and release it just before impact to parry. Flick down-right for low. Counter with Strike in reach, or Kick on perfect. Miss and you are open.<br><strong>Land a kick</strong> to win, or hit with Strike and immediately tap Kick. Win two rounds to advance.</div>
 <section>
 <button data-key="a"><kbd>A</kbd> ← GUARD</button>
+<button data-key="w"><kbd>W</kbd> JUMP</button>
 <button data-key="s"><kbd>S</kbd> &darr; CROUCH</button>
 <button data-key="d"><kbd>D</kbd> ADVANCE →</button>
 <button data-key="j"><kbd>J</kbd> STRIKE</button>
 <button data-key="k"><kbd>K</kbd> KICK</button>
 <small style="margin-left:auto">← → ALSO MOVE</small>
 </section>
-<footer><b>HOW TO WIN</b><div>Stand to attack high. Hold S with J or K to attack low. A blocks high, A + S blocks low. Each guard loses to the opposite height.<br>Hold D or &rarr; to advance. Tap and release just before impact to parry (hold S for low). Counter with J in reach. Perfect timing restores one guard and opens a K counter. Miss and you are open.<br>Three blocks break guard. Land K to win, or connect J and immediately press K. Win two rounds to advance.</div></footer>
+<footer><b>HOW TO WIN</b><div>W or Up jumps. Add left or right for a diagonal jump. J and K attack in the air. High guard blocks jump attacks. Hold S with J or K to attack low. A blocks high, A + S blocks low. Each guard loses to the opposite height.<br>Hold D or &rarr; to advance. Tap and release just before impact to parry (hold S for low). Counter with J in reach. Perfect timing restores one guard and opens a K counter. Miss and you are open.<br>Three blocks break guard. Land K to win, or connect J and immediately press K. Win two rounds to advance.</div></footer>
 </main>
 <script src="combat.js"></script><script src="art.js"></script><script src="game.js"></script></html>
 

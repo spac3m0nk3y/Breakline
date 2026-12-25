@@ -4,22 +4,24 @@ A single-player browser fighting game with ten CPU opponents. Win two rounds to 
 
 ## Play on a phone
 
-Open the game in Safari or Chrome and turn the phone sideways to place the controls on either side of the arena. In portrait mode the buttons sit below it. Tap the arena to start or continue.
+Open the game in Safari or Chrome and turn the phone sideways to place the controls on either side of the arena. In portrait mode the controls sit below it. Tap the arena to start or continue.
 
-Hold a direction with your left thumb and attack with your right. Slide between High Guard and Low Guard to switch defenses.
+Tilt the stick with your left thumb and attack with your right. Slide between High Guard and Low Guard to switch defenses.
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
-| Advance | Hold Advance | Hold D or right arrow |
-| Retreat and block high | High Guard | A or left arrow |
-| Crouch | Crouch | S or down arrow |
-| Block low | Low Guard | A + S |
+| Advance | Right | Hold D or right arrow |
+| Retreat and block high | Left | A or left arrow |
+| Crouch | Down | S or down arrow |
+| Block low | Down-left | A + S |
+| Jump | Up, up-left or up-right | W or Up, optionally with left or right |
+| Jump attack | Strike or Kick in flight | J or K in flight |
 | High attack | Strike or Kick | J or K |
-| Low attack | Hold Crouch and tap Strike or Kick | S + J or S + K |
-| Parry high or low | Tap Advance, holding Crouch for low | Tap D or right arrow, holding S for low |
+| Low attack | Hold down and tap Strike or Kick | S + J or S + K |
+| Parry high or low | Flick right or down-right | Tap D or right arrow, holding S for low |
 | Pause | Pause | P or Escape |
 
-Block at the same height as the incoming attack. Three blocks break your guard. A clean kick wins the round. After a strike connects, immediately follow with a kick.
+Block at the same height as the incoming attack. Three blocks break your guard. A clean kick wins the round. High guard blocks both jump attacks. Return the stick to neutral before jumping again. After a grounded strike connects, immediately follow with a kick.
 
 ## Parry timing
 

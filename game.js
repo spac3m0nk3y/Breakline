@@ -13,7 +13,7 @@ function fightTime(frames){
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
 const advanceTapMs=150
-let advanceStart=null
+let advanceStart=null,jump=null
 function finishAdvance(){
  if(held('d'))return
  if(advanceStart!==null&&performance.now()-advanceStart<=advanceTapMs&&!queued&&mode==='fight'&&!paused){
@@ -22,6 +22,7 @@ function finishAdvance(){
  advanceStart=null
 }
 function reset(){
+ jump=null
  advanceStart=null
  p=fighter(320,1);c=fighter(680,-1);ai={move:0,wait:18}
  effect=null;freeze=delay=0;queued=''
@@ -118,7 +119,7 @@ soundBtn.onclick=()=>{
 }
 function press(k,touch=false){
  if(k==='p'||k==='escape'){pauseGame();return}
- if(paused||!['a','d','s','j','k','enter',' '].includes(k))return
+ if(paused||!['a','d','s','w','j','k','enter',' '].includes(k))return
  if(window.AudioContext){audio??=new AudioContext();audio.resume()}
  if(mode==='ready'){run=newRun();mode='fight';syncTitleMusic()}
  if(mode==='end'&&!delay){
@@ -132,15 +133,16 @@ function press(k,touch=false){
  reset();mode='fight';return
  }
  if(!touch)keys.add(k)
- if(k==='d')advanceStart??=performance.now()
+ if(k==='w'){jump=direction();advanceStart=null}
+ if(k==='d'&&!held('w')&&!p.air)advanceStart??=performance.now()
  if(k==='j'||k==='k'){
   advanceStart=null
   queued={attack:k==='j'?'strike':'kick',low:held('s')}
  }
 }
-function key(e){return ({ArrowLeft:'a',ArrowRight:'d',ArrowDown:'s'})[e.key]||e.key.toLowerCase()}
+function key(e){return ({ArrowUp:'w',ArrowLeft:'a',ArrowRight:'d',ArrowDown:'s'})[e.key]||e.key.toLowerCase()}
 window.onkeydown=e=>{
- if(['ArrowLeft','ArrowRight','ArrowDown',' ','Enter'].includes(e.key))e.preventDefault()
+ if(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown',' ','Enter'].includes(e.key))e.preventDefault()
  if(!e.repeat)press(key(e))
 }
 window.onkeyup=e=>{
@@ -148,7 +150,59 @@ window.onkeyup=e=>{
  if(keys.delete(k)&&k==='d')finishAdvance()
 }
 const contacts=new Map()
+const stick=document.querySelector('#stick'),thumb=document.querySelector('#thumb')
+let pointer=null,axes='',strength=1
+function direction(){return Number(held('d'))-Number(held('a'))}
+function tilt(e){
+ if(pointer!==e.pointerId)return
+ const box=stick.getBoundingClientRect(),r=box.width/2
+ const x=e.clientX-box.left-r,y=e.clientY-box.top-r
+ const length=Math.hypot(x,y),scale=r*.55/Math.max(length,r*.55)
+ thumb.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
+ strength=Math.min(1,length/(r*.65))
+ const old=axes
+ axes=length<r*.2?'':['d','ds','s','as','a','aw','w','dw'][(8+Math.round(Math.atan2(y,x)*4/Math.PI))%8]
+ if(old===axes)return
+ if(old.includes('d')&&!axes.includes('d')){
+  if(!axes&&advanceStart!==null){
+   finishAdvance()
+   if(queued.attack==='parry')queued.low=old.includes('s')
+  }else advanceStart=null
+ }
+ if(axes.includes('w')){
+  advanceStart=null
+  if(!old.includes('w'))press('w',true)
+  else if(jump!==null)jump=direction()
+ }else if(axes.includes('d')&&!old.includes('d')&&!old.includes('w'))press('d',true)
+}
+function centerStick(tap=false){
+ if(pointer===null)return
+ const old=axes
+ pointer=null
+ strength=1
+ axes=''
+ thumb.style.transform=''
+ if(old.includes('d')){
+  if(tap){
+   finishAdvance()
+   if(queued.attack==='parry')queued.low=old.includes('s')
+  }else advanceStart=null
+ }
+}
+stick.oncontextmenu=e=>e.preventDefault()
+stick.onpointerdown=e=>{
+ e.preventDefault()
+ if(paused||pointer!==null)return
+ pointer=e.pointerId
+ stick.setPointerCapture(pointer)
+ press('enter',true)
+ tilt(e)
+}
+stick.onpointermove=tilt
+stick.onpointerup=e=>{if(pointer===e.pointerId)centerStick(true)}
+stick.onpointercancel=stick.onlostpointercapture=e=>{if(pointer===e.pointerId)centerStick()}
 function held(k){
+ if(axes.includes(k))return true
  if(keys.has(k))return true
  for(const button of contacts.values())if(button?.dataset.key.includes(k))return true
  return false
@@ -163,6 +217,7 @@ function release(id,tapped=false){
  if(button&&![...contacts.values()].includes(button))button.classList.remove('down')
 }
 function clearInputs(){
+ centerStick();jump=null
  advanceStart=null
  keys.clear()
  for(const id of contacts.keys())release(id)
@@ -179,15 +234,7 @@ for(const b of document.querySelectorAll('[data-key]')){
   b.classList.add('down')
   press(b.dataset.key[0],true)
  }
- b.onpointermove=e=>{
-  if(!contacts.has(e.pointerId)||!b.closest('.pad'))return
-  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad button')
-  if(target===contacts.get(e.pointerId))return
-  if(!target&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.pad'))return
-  release(e.pointerId)
-  contacts.set(e.pointerId,target)
-  target?.classList.add('down')
- }
+
  b.onpointerup=e=>release(e.pointerId,true)
  b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId)
 }
@@ -202,14 +249,14 @@ function update(){
  if(mode!=='fight'){if(delay)delay--;return}
  const oldP=p.x,oldC=c.x
  const decision=cpu(ai,p,c,stage)
- step(p,Number(held('d'))-Number(held('a')),queued.attack,queued.low??held('s'));queued=''
+ step(p,direction()*strength,queued.attack,queued.low??held('s'),jump===null?null:direction()||jump);queued='';jump=null
  // Count only moves that actually started, including strike-to-kick cancels.
  if(p.t===0&&attacks[p.state])run[p.state].attempts++
  if(p.t===0&&p.state==='parry')run.parryAttempts++
  step(c,...decision)
  const left=p.x,right=c.x
  // Capture the incoming move before a parry replaces it with stun.
- const attacker=active(p,c.x-p.x)?p:c
+ const attacker=active(p,c.x-p.x,c)?p:c
  const {low,state}=attacker
  const result=resolve(p,c)
  trackStep(p,oldP);trackStep(c,oldC)
@@ -233,6 +280,7 @@ function update(){
  freeze=result==='PERFECT PARRY'?13:result==='BLOCK'?4:8
  playImpact(result)
  if(result==='K.O.'){
+ for(const f of [p,c])if(f.air){f.air=f.height=f.dx=0;setPose(f,'land')}
  if(c.state==='ko'){wins++;run.won++}
  else {losses++;run.lost++}
  mode='end';delay=38
@@ -284,8 +332,8 @@ function draw(){
  const color=side?red:mint,x=side?970:30,dir=side?-1:1
  label(side?roster[stage].toUpperCase()+' / CPU':'1P / YOU',x,35,23,color,side?'right':'left')
  const f=side?c:p
- const height=f.low?'LOW':'HIGH'
- const status=f.state==='parry'?(f.t<parry.active?height+' PARRY':'OPEN'):attacks[f.state]?height+' ATTACK':['guard','block'].includes(f.state)?height+' GUARD':f.state==='crouch'?'CROUCH':''
+ const height=f.air?'AIR':f.low?'LOW':'HIGH'
+ const status=f.state==='parry'?(f.t<parry.active?height+' PARRY':'OPEN'):attacks[f.state]?height+' ATTACK':['guard','block'].includes(f.state)?height+' GUARD':f.state==='crouch'?'CROUCH':f.air?'JUMP':''
  label(status,x+dir*210,34,14,cream)
  for(let i=0;i<3;i++)rect(x+dir*i*112-(side?108:0),49,108,13,i<(side?c:p).guard?color:'#353951')
  for(let i=0;i<2;i++)rect(x+dir*(296+i*23)-(side?14:0),20,14,14,i<(side?losses:wins)?cream:'#353951')

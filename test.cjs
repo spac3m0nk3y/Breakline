@@ -26,13 +26,58 @@ assert.equal(run.frames,0)
 ctx.fillText=noop
 const touch=id=>({pointerId:id,preventDefault:noop})
 const [high,low,down,forward,j,k]=buttons
-high.onpointerdown(touch(1));update()
+stick.getBoundingClientRect=()=>({left:0,top:0,width:100})
+stick.setPointerCapture=noop
+thumb.style={}
+const tiltEvent=(x,y)=>({...touch(1),clientX:x,clientY:y})
+stick.onpointerdown(tiltEvent(5,50));update()
 assert(theme.paused)
 assert(p.state==='guard'&&!p.low)
-document.elementFromPoint=()=>({closest:()=>low})
-high.onpointermove(touch(1));update()
+stick.onpointermove(tiltEvent(10,90));update()
 assert(p.state==='guard'&&p.low)
-high.onpointerup(touch(1))
+stick.onpointermove(tiltEvent(51,50));update()
+assert.equal(p.state,'idle')
+stick.onpointermove(tiltEvent(90,10))
+j.onpointerdown(touch(8));update()
+assert(p.air&&p.dx>0&&p.state==='strike'&&!p.low)
+j.onpointerup(touch(8))
+stick.onpointercancel(touch(1))
+assert(!held('d')&&!held('w'))
+reset()
+for(const dx of [-1,0,1]){
+ const a=fighter(400,1)
+ step(a,0,null,false,dx)
+ for(let i=1;i<flight;i++)step(a,0)
+ assert.equal(a.height,0)
+ assert.equal(a.state,'land')
+ assert.equal(Math.sign(a.x-400),dx)
+}
+for(const attack of ['strike','kick'])for(const crouching of [true,false]){
+ const a=fighter(400,1),b=fighter(500,-1)
+ step(a,0,null,false,0)
+ for(let i=1;i<20;i++)step(a,0)
+ step(a,0,attack,true)
+ setPose(b,'guard',0,crouching)
+ let result
+ while(a.air&&!result){step(a,0);result=resolve(a,b)}
+ assert.equal(result,crouching?(attack==='kick'?'K.O.':'HIT'):'BLOCK')
+}
+
+{
+const jumper=fighter(560,-1),target=fighter(320,1),brain={wait:0}
+const originalRandom=Math.random
+Math.random=()=>0
+step(jumper,...cpu(brain,target,jumper,4))
+Math.random=originalRandom
+assert(jumper.air&&jumper.dx<0)
+setPose(target,'guard')
+let blocked
+while(jumper.air&&!blocked){
+ step(jumper,...cpu(brain,target,jumper,4))
+ blocked=resolve(target,jumper)
+}
+assert.equal(blocked,'BLOCK')
+}
 down.onpointerdown(touch(2));k.onpointerdown(touch(3));update()
 assert(p.low&&p.state==='kick')
 k.onpointerup(touch(3));assert(held('s'))
@@ -57,7 +102,7 @@ reset()
 press('s');update();assert.equal(p.state,'crouch')
 press('a');update();assert(p.low&&p.state==='guard')
 keys.delete('s');update();assert(!p.low&&p.state==='guard')
-keys.clear();reset();p.x=400;c.x=510;ai.wait=200
+keys.clear();reset();p.x=400;c.x=510;ai.wait=200;setPose(c,'stun',6)
 press('s');press('j');keys.clear()
 for(let i=0;i<7;i++)update()
 assert(p.confirm&&effect.low)
@@ -76,7 +121,7 @@ const messages=[]
 ctx.fillText=message=>messages.push(message)
 for(let i=0;i<20;i++){
  assert.equal(stage,Math.floor(i/2))
- p.x=400;c.x=530;ai.wait=200
+ p.x=400;c.x=530;ai.wait=200;setPose(c,'stun',6)
  press('j')
  for(let n=0;n<7;n++)update()
  assert(p.confirm)
@@ -115,7 +160,7 @@ press('j');update();press('j');update()
 assert.equal(run.strike.attempts,1)
 for(let n=0;n<25;n++)update()
 assert.equal(accuracy(run.strike),'0% (0/1)')
-c.x=p.x+100;ai.move=-1
+c.x=p.x+100;ai.move=-1;setPose(c,'stun',6)
 press('j');for(let n=0;n<7;n++)update()
 assert.equal(effect.kind,'BLOCK')
 assert.equal(accuracy(run.strike),'0% (0/2)')
@@ -123,16 +168,42 @@ assert.equal(run.blocks,0)
 reset();ai.wait=200;c.x=p.x+120;step(c,0,'kick');c.t=15
 press('d');window.onkeyup({key:'d'});update()
 assert.equal(run.parries,1);assert.equal(run.perfect,1);assert.equal(run.parryAttempts,1)
-// Sample evenly across the parry roll, forcing defense and a correct read.
+// Sample reaction timing and regular defensive decisions separately.
 const originalRandom=Math.random
 try{
+ for(const move of ['strike','kick'])for(const airborne of [false,true]){
+  let previous=0
+  for(let i=0;i<roster.length;i++){
+   let perfect=0
+   for(let n=0;n<200;n++){
+    reset();c.x=p.x+120;ai.wait=50
+    if(airborne){
+     step(p,0,null,false,0)
+     while(p.air<20)step(p,0)
+    }
+    step(p,0,move,true)
+    while(airborne?p.air<30:p.t<(move==='kick'?10:3))step(p,0)
+    const rolls=[(n+.5)/200,0]
+    Math.random=()=>rolls.shift()
+    const decision=cpu(ai,p,c,i)
+    step(p,0);step(c,...decision)
+    let result=resolve(p,c)
+    for(let t=0;!result&&t<5;t++){
+     step(p,0);step(c,0);result=resolve(p,c)
+    }
+    if(result==='PERFECT PARRY')perfect++
+   }
+   assert(perfect>previous&&perfect<200)
+   previous=perfect
+  }
+ }
  for(let i=0;i<10;i++){
   for(const move of ['kick','strike']){
   let attempts=0
-  for(let n=0;n<100;n++){
+  for(let n=0;n<200;n++){
    reset();c.x=p.x+120;ai.wait=1
    step(p,0,move,true);p.t=5
-   const rolls=[0,0,0,(n+.5)/100]
+   const rolls=[0,0,0,(n+.5)/200]
    Math.random=()=>rolls.shift()
    const decision=cpu(ai,p,c,i)
    step(c,...decision)
@@ -140,7 +211,7 @@ try{
    else assert.equal(c.state,'guard')
    assert(c.low)
   }
-  assert.equal(attempts,5*(i+1)+(move==='kick'?15:0))
+  assert.equal(attempts,10+13*i+(move==='kick'?30:0))
   }
  }
  Math.random=()=>0
