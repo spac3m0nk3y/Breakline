@@ -269,7 +269,7 @@ function update(){
   if(result==='PERFECT PARRY')run.perfect++
   if(result==='BLOCK')run.blocks++
  }
- if(attacker===p&&state==='kick'&&result.endsWith('PARRY')){
+ if(attacker===p&&(state==='kick'||p.air)&&result.endsWith('PARRY')){
   if(result==='PERFECT PARRY')ai.counter='kick'
   else if(right-left<=attacks.strike.reach)ai.counter='strike'
   else ai.wait=1

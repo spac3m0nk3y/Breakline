@@ -171,6 +171,30 @@ assert.equal(run.parries,1);assert.equal(run.perfect,1);assert.equal(run.parryAt
 // Sample reaction timing and regular defensive decisions separately.
 const originalRandom=Math.random
 try{
+ // Exercise real movement and recovery, including late diagonal contact.
+ for(const [start,dx,range,move] of [[1,0,120,'strike'],[1,0,120,'kick'],[29,0,120,'kick'],[15,1,310,'kick']]){
+  reset();mode='fight';stage=0;c.x=p.x+range;ai.wait=100
+  Math.random=()=>0
+  step(p,0,start===1?move:null,false,dx)
+  while(p.air<start)step(p,0,p.air===start-1?move:null)
+  for(let t=0;t<40&&!effect;t++)update()
+  assert.equal(effect?.kind,'PERFECT PARRY')
+  for(let t=0;t<60&&mode==='fight';t++)update()
+  assert.equal(p.state,'ko')
+ }
+ losses=0
+ for(let i=0;i<10;i++){
+  reset();c.x=p.x+120;ai.wait=100
+  Math.random=()=>.29+.055*i+.04
+  for(let n=0;n<3;n++){
+   step(p,0,'kick',false,0)
+   while(p.air<7)step(p,0)
+   assert.equal(cpu(ai,p,c,i)[1],n===1?'parry':null)
+   assert.notEqual(cpu(ai,p,c,i)[1],'parry')
+   while(p.air)step(p,0)
+   for(let t=0;t<(n===1?90:5);t++){step(p,0);cpu(ai,p,c,i)}
+  }
+ }
  for(const move of ['strike','kick'])for(const airborne of [false,true]){
   let previous=0
   for(let i=0;i<roster.length;i++){

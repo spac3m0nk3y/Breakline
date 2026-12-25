@@ -10,12 +10,15 @@ function fighter(x,dir){
 function setPose(f,state,left=0,low=false){
  Object.assign(f,{state,low,t:0,left,used:false,confirm:false})
 }
+function jumpHeight(frame){
+ const u=frame/flight
+ return 440*u*(1-u)
+}
 const flight=40,airStartup={strike:4,kick:7}
 function step(f,move,attack,low=false,jump=null){
  if(f.air){
   f.x=Math.max(55,Math.min(945,f.x+f.dx))
-  const u=++f.air/flight
-  f.height=440*u*(1-u)
+  f.height=jumpHeight(++f.air)
   if(f.air<flight){
    f.t++
    if(f.left&&!--f.left)setPose(f,'jump')
@@ -90,23 +93,58 @@ function resolve(p,c){
  return 'HIT'
 }
 function push(f,n){f.x=Math.max(55,Math.min(945,f.x-f.dir*n))}
+// Use the same range, startup and height checks as combat on the next tick.
+function defendJump(ai,p,c,i){
+ if(!p.air||!attacks[p.state]||p.used||ai.jumpChecked||p.air+1>=flight)return
+ if(!ai.trackingJump){
+  ai.trackingJump=true
+  ai.jumpChain=Math.min(3,(ai.jumpChain||0)+1)
+ }
+ if(c.air||c.left>1)return
+ const next={...p,t:p.t+1,height:jumpHeight(p.air+1)}
+ if(!active(next,c.x-p.x-p.dx,c)){
+  // Stay available while an incoming attack is still out of reach.
+  if(c.x-p.x<=attacks[p.state].reach+Math.max(0,p.dx)*(flight-p.air-1)){
+   return [0,null,false]
+  }
+  return
+ }
+ ai.jumpChecked=true
+ const repeat=ai.jumpChain-1
+ const chance=.29+.055*i+repeat*(.21-.013*i)
+ if(Math.random()<chance){
+  ai.move=0
+  ai.low=false
+  return [0,'parry',false]
+ }
+}
 function cpu(ai,p,c,i){
  const d=c.x-p.x,rand=Math.random
+ if(!p.air){
+  ai.trackingJump=ai.jumpChecked=false
+  ai.groundTicks=(ai.groundTicks||0)+1
+  if(attacks[p.state]||ai.groundTicks>=90)ai.jumpChain=0
+ }else ai.groundTicks=0
  if(c.air)return [0,c.state==='jump'&&c.air===21?ai.airAttack:null,false]
  if(c.confirm && c.t>=ai.link)return [0,'kick',c.low]
- // Spend the opening immediately after deflecting a kick.
+ // A rising opponent will clear an immediate kick. Aim for the descent.
  if(ai.counter){
+  if(ai.counter==='kick'&&p.air&&p.air<14)return [0,null,false]
   const attack=ai.counter
   ai.counter=null
   ai.link=9
   return [0,attack,ai.low]
  }
- // One reaction per attack, independent of the regular decision timer.
+ const defense=defendJump(ai,p,c,i)
+ if(defense)return defense
+ if(p.state==='jump'&&ai.jumpChain&&d<=attacks.kick.reach+Math.max(0,p.dx)*(flight-p.air)){
+  return [0,null,false]
+ }
+ // Grounded reaction independent of the regular decision timer.
  const incoming=attacks[p.state]
- const reaction=p.air?p.air===30&&p.t+1>=airStartup[p.state]:
-  p.state==='kick'?p.t===attacks.kick.start-parry.perfect:p.t===3
- const chance=p.air?.04+.06*i:p.state==='kick'?.12+.075*i:.02+.05*i
- if(incoming&&!p.used&&reaction&&c.left<=1&&
+ const reaction=p.state==='kick'?p.t===attacks.kick.start-parry.perfect:p.t===3
+ const chance=p.state==='kick'?.12+.075*i:.02+.05*i
+ if(!p.air&&incoming&&!p.used&&reaction&&c.left<=1&&
     Math.abs(c.x-p.x-p.dx)<=incoming.reach&&rand()<chance){
   ai.move=0
   ai.low=rand()<.67+.035*i?p.low:!p.low
@@ -124,8 +162,8 @@ function cpu(ai,p,c,i){
   ai.low=rand()<.55+i*.045?p.low:!p.low
   // The incoming attack advances one tick before collision is checked.
   const move=attacks[p.state]
-  const untilContact=p.air?Math.max(airStartup[p.state]-p.t-1,30-p.air):move.start-p.t-1
-  if(c.left<=1&&d<=move.reach&&untilContact<parry.active&&rand()<.05+i*.065+(p.state==='kick'?.15:0)){
+  const untilContact=move.start-p.t-1
+  if(!p.air&&c.left<=1&&d<=move.reach&&untilContact<parry.active&&rand()<.05+i*.065+(p.state==='kick'?.15:0)){
    ai.move=0
    attack='parry'
   }
